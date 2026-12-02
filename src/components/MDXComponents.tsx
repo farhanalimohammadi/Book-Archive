@@ -13,39 +13,45 @@ export const mdxComponents = {
   ImageWithCaption,
   // Enhanced HTML elements
   h1: (props: React.HTMLAttributes<HTMLHeadingElement>) => (
-    <h1 className="text-3xl font-bold text-primary mb-4 mt-8 first:mt-0" {...props} />
+    <h1 className="text-2xl sm:text-3xl font-bold text-primary mb-4 mt-8 first:mt-0 leading-snug" {...props} />
   ),
   h2: (props: React.HTMLAttributes<HTMLHeadingElement>) => (
-    <h2 className="text-2xl font-semibold text-primary mb-3 mt-6" {...props} />
+    <h2 className="text-xl sm:text-2xl font-bold text-primary mb-3.5 mt-8 first:mt-0 leading-snug" {...props} />
   ),
   h3: (props: React.HTMLAttributes<HTMLHeadingElement>) => (
-    <h3 className="text-xl font-semibold text-primary mb-2 mt-6" {...props} />
+    <h3 className="text-lg sm:text-xl font-semibold text-primary mb-3 mt-6 first:mt-0 leading-snug" {...props} />
+  ),
+  h4: (props: React.HTMLAttributes<HTMLHeadingElement>) => (
+    <h4 className="text-base sm:text-lg font-semibold text-primary mb-2.5 mt-5 first:mt-0 leading-snug" {...props} />
   ),
   p: (props: React.HTMLAttributes<HTMLParagraphElement>) => (
-    <p className="text-primary leading-relaxed mb-4" {...props} />
+    <p className="text-primary mb-4 sm:mb-5 last:mb-0" {...props} />
   ),
   blockquote: (props: React.QuoteHTMLAttributes<HTMLQuoteElement>) => (
-    <blockquote className="border-r-4 border-accent pl-4 pr-4 py-2 my-4 bg-accent-light/50 italic text-secondary" {...props} />
+    <blockquote
+      className="border-r-4 border-accent pr-4 pl-4 py-3 my-6 rounded-e-xl bg-accent-light/45 text-secondary italic"
+      {...props}
+    />
   ),
   ul: (props: React.HTMLAttributes<HTMLUListElement>) => (
-    <ul className="list-disc list-inside space-y-2 mb-4 ml-4" {...props} />
+    <ul className="list-disc list-outside space-y-2 mb-5 ps-6" {...props} />
   ),
   ol: (props: React.HTMLAttributes<HTMLOListElement>) => (
-    <ol className="list-decimal list-inside space-y-2 mb-4 ml-4" {...props} />
+    <ol className="list-decimal list-outside space-y-2 mb-5 ps-6" {...props} />
   ),
   li: (props: React.HTMLAttributes<HTMLLIElement>) => (
     <li className="text-primary leading-relaxed" {...props} />
   ),
   table: (props: React.TableHTMLAttributes<HTMLTableElement>) => (
     <TableWrapper>
-      <table className="w-full border-collapse" {...props} />
+      <table className="w-full border-collapse text-sm sm:text-base" {...props} />
     </TableWrapper>
   ),
   th: (props: React.ThHTMLAttributes<HTMLTableCellElement>) => (
-    <th className="border border-divider px-4 py-2 bg-surface-hover font-semibold text-primary text-right" {...props} />
+    <th className="border-b border-divider px-4 py-2.5 bg-surface-hover font-semibold text-primary text-right whitespace-nowrap" {...props} />
   ),
   td: (props: React.TdHTMLAttributes<HTMLTableCellElement>) => (
-    <td className="border border-divider px-4 py-2 text-primary text-right" {...props} />
+    <td className="border-t border-divider/70 px-4 py-2.5 text-primary text-right align-top" {...props} />
   ),
   img: (props: React.ImgHTMLAttributes<HTMLImageElement>) => (
     <ImageWithCaption
@@ -56,13 +62,13 @@ export const mdxComponents = {
     />
   ),
   a: (props: React.AnchorHTMLAttributes<HTMLAnchorElement>) => (
-    <a className="text-accent hover:underline transition-fast" {...props} />
+    <a className="text-accent hover:text-accent-hover underline underline-offset-4 transition-fast" {...props} />
   ),
   code: (props: React.HTMLAttributes<HTMLElement>) => (
-    <code className="font-mono text-sm bg-surface-hover px-1.5 py-0.5 rounded text-accent" {...props} />
+    <code dir="ltr" className="font-mono text-[0.875em] bg-surface-hover border border-divider/60 px-1.5 py-0.5 rounded-md text-accent inline-block" {...props} />
   ),
   pre: (props: React.HTMLAttributes<HTMLPreElement>) => (
-    <pre className="bg-surface-hover border border-divider rounded-lg p-4 overflow-x-auto my-4" {...props} />
+    <pre dir="ltr" className="bg-surface-hover border border-divider rounded-xl p-4 overflow-x-auto my-6 text-left text-sm leading-relaxed" {...props} />
   ),
   hr: (props: React.HTMLAttributes<HTMLHRElement>) => (
     <hr className="border-divider my-8" {...props} />

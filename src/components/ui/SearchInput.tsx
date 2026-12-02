@@ -1,13 +1,12 @@
 "use client";
 
-import { InputHTMLAttributes, forwardRef } from "react";
+import { InputHTMLAttributes } from "react";
 import { IconButton } from "./IconButton";
 
 export interface SearchInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "onChange"> {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
-  debounceMs?: number;
 }
 
 export function SearchInput({
@@ -15,17 +14,12 @@ export function SearchInput({
   value,
   onChange,
   placeholder = "جستجو در کتاب‌ها...",
-  debounceMs = 200,
   ...props
 }: SearchInputProps) {
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    onChange(e.target.value);
-  };
-
   return (
-    <div className="relative" dir="ltr">
+    <div className="relative" dir="rtl">
       <svg
-        className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-tertiary"
+        className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 h-4.5 w-4.5 text-tertiary"
         fill="none"
         stroke="currentColor"
         viewBox="0 0 24 24"
@@ -40,21 +34,22 @@ export function SearchInput({
       </svg>
       <input
         type="search"
-        className={`input pl-10 pr-4 ${className}`}
+        className={`input pr-10 ${value ? "pl-10" : "pl-4"} py-2.5 text-right ${className}`}
         value={value}
-        onChange={handleChange}
+        onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         autoComplete="off"
         {...props}
       />
       {value && (
         <IconButton
-          className="absolute right-2 top-1/2 -translate-y-1/2"
+          type="button"
+          className="absolute left-1.5 top-1/2 -translate-y-1/2 text-tertiary hover:text-primary"
           label="پاک کردن جستجو"
           size="sm"
           onClick={() => onChange("")}
         >
-          <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
           </svg>
         </IconButton>

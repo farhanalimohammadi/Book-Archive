@@ -36,9 +36,10 @@ interface HighlightManagerProps {
 }
 
 function clampPopoverPosition(rect: DOMRect): PopoverPos {
-  const top = Math.max(64, rect.top - 52);
+  const top = Math.max(68, rect.top - 56);
   const centerX = rect.left + rect.width / 2;
-  const left = Math.min(Math.max(100, centerX), window.innerWidth - 100);
+  const padding = 112;
+  const left = Math.min(Math.max(padding, centerX), window.innerWidth - padding);
   return { top, left };
 }
 
@@ -224,10 +225,10 @@ export function HighlightManager({ bookSlug, sectionSlug }: HighlightManagerProp
         ref={popoverRef}
         role="toolbar"
         aria-label="انتخاب رنگ هایلایت"
-        className="fixed z-popover -translate-x-1/2 flex items-center gap-2 px-3 py-2 rounded-full bg-surface border border-divider shadow-lg animate-fade-in"
+        className="fixed z-popover -translate-x-1/2 flex items-center gap-2 px-3.5 py-2 rounded-full bg-surface border border-divider shadow-xl animate-scale-in"
         style={{ top: selectionPos.top, left: selectionPos.left }}
       >
-        <span className="text-xs text-secondary pl-1">هایلایت:</span>
+        <span className="text-xs font-medium text-secondary pl-1">هایلایت:</span>
         {HIGHLIGHT_COLORS.map((c) => (
           <button
             key={c.hex}
@@ -235,7 +236,7 @@ export function HighlightManager({ bookSlug, sectionSlug }: HighlightManagerProp
             onClick={() => handleCreateHighlight(c.hex)}
             aria-label={`هایلایت ${c.label}`}
             title={c.label}
-            className="w-6 h-6 rounded-full border border-divider-strong hover:scale-110 transition-transform focus-ring"
+            className="w-6.5 h-6.5 rounded-full border border-divider-strong hover:scale-115 active:scale-95 transition-transform focus-ring cursor-pointer"
             style={{ backgroundColor: c.hex }}
           />
         ))}
@@ -249,7 +250,7 @@ export function HighlightManager({ bookSlug, sectionSlug }: HighlightManagerProp
         ref={popoverRef}
         role="toolbar"
         aria-label="ویرایش یا حذف هایلایت"
-        className="fixed z-popover -translate-x-1/2 flex items-center gap-2 px-3 py-2 rounded-full bg-surface border border-divider shadow-lg animate-fade-in"
+        className="fixed z-popover -translate-x-1/2 flex items-center gap-2 px-3.5 py-2 rounded-full bg-surface border border-divider shadow-xl animate-scale-in"
         style={{ top: editPos.top, left: editPos.left }}
       >
         {HIGHLIGHT_COLORS.map((c) => (
@@ -259,8 +260,8 @@ export function HighlightManager({ bookSlug, sectionSlug }: HighlightManagerProp
             onClick={() => handleChangeColor(c.hex)}
             aria-label={`تغییر رنگ به ${c.label}`}
             title={c.label}
-            className={`w-6 h-6 rounded-full border transition-transform hover:scale-110 focus-ring ${
-              editingHighlight.color === c.hex ? "ring-2 ring-accent border-accent" : "border-divider-strong"
+            className={`w-6.5 h-6.5 rounded-full border transition-transform hover:scale-115 active:scale-95 focus-ring cursor-pointer ${
+              editingHighlight.color === c.hex ? "ring-2 ring-accent ring-offset-1 border-accent" : "border-divider-strong"
             }`}
             style={{ backgroundColor: c.hex }}
           />
@@ -271,7 +272,7 @@ export function HighlightManager({ bookSlug, sectionSlug }: HighlightManagerProp
           onClick={handleDelete}
           aria-label="حذف هایلایت"
           title="حذف هایلایت"
-          className="p-1 rounded-full text-error hover:bg-error-bg transition-fast focus-ring"
+          className="p-1.5 rounded-full text-error hover:bg-error-bg transition-fast focus-ring cursor-pointer"
         >
           <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />

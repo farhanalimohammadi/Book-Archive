@@ -7,15 +7,16 @@ interface FootnoteProps {
 
 export function Footnote({ id, children }: FootnoteProps) {
   return (
-    <aside className="mt-8 pt-4 border-t border-divider" id={`footnote-${id}`}>
-      <ol className="space-y-2">
-        <li id={`fn-${id}`} className="text-sm text-secondary">
-          <sup className="font-mono">[{id}]</sup>&nbsp;
-          {children}
+    <aside className="mt-7 pt-4 border-t border-divider/80" id={`footnote-${id}`}>
+      <ol className="space-y-2 list-none p-0 m-0">
+        <li id={`fn-${id}`} className="text-xs sm:text-sm text-secondary leading-relaxed">
+          <sup className="font-mono text-accent font-semibold me-1.5">[{id}]</sup>
+          <span>{children}</span>
           <a
             href={`#fnref-${id}`}
-            className="ml-1 text-accent hover:underline"
-            aria-label={`بازگشت به référence ${id}`}
+            className="ms-1.5 inline-flex items-center text-accent hover:text-accent-hover no-underline hover:underline"
+            aria-label={`بازگشت به ارجاع ${id}`}
+            title="بازگشت به متن"
           >
             ↩
           </a>
@@ -31,11 +32,11 @@ interface FootnoteRefProps {
 
 export function FootnoteRef({ id }: FootnoteRefProps) {
   return (
-    <sup>
+    <sup className="mx-0.5">
       <a
         href={`#fn-${id}`}
         id={`fnref-${id}`}
-        className="text-accent hover:underline font-mono text-sm"
+        className="text-accent hover:text-accent-hover no-underline hover:underline font-mono text-xs font-semibold px-0.5"
         aria-describedby={`footnote-${id}`}
       >
         [{id}]

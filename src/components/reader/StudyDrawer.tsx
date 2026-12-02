@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Drawer } from "@/components/ui/Drawer";
 import { IconButton } from "@/components/ui/IconButton";
@@ -23,6 +23,8 @@ import {
   deleteBookmark,
   getHighlights,
   deleteHighlight,
+  getSetting,
+  setSetting,
 } from "@/lib/storage";
 import { Note, Bookmark, Highlight } from "@/lib/storage/api";
 import { sectionAnchorUrl, sectionUrl } from "@/lib/books";
@@ -36,12 +38,18 @@ import { NoteModal } from "@/components/ui/NoteModal";
 
 type StudyTab = "toc" | "notes" | "bookmarks" | "highlights" | "settings";
 
+const DEFAULT_SETTINGS = {
+  fontSize: 16,
+  lineHeight: 1.7,
+  measureWidth: 65,
+} as const;
+
 const tabs: { id: StudyTab; label: string; icon: React.ReactNode }[] = [
   {
     id: "toc",
     label: "فهرست",
     icon: (
-      <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+      <svg className="h-4.5 w-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h10M4 18h10" />
       </svg>
     ),
@@ -50,7 +58,7 @@ const tabs: { id: StudyTab; label: string; icon: React.ReactNode }[] = [
     id: "notes",
     label: "یادداشت‌ها",
     icon: (
-      <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+      <svg className="h-4.5 w-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
       </svg>
     ),
@@ -59,7 +67,7 @@ const tabs: { id: StudyTab; label: string; icon: React.ReactNode }[] = [
     id: "bookmarks",
     label: "کتاب‌نماها",
     icon: (
-      <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+      <svg className="h-4.5 w-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
       </svg>
     ),
@@ -68,9 +76,8 @@ const tabs: { id: StudyTab; label: string; icon: React.ReactNode }[] = [
     id: "highlights",
     label: "هایلایت‌ها",
     icon: (
-      <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253v-13Z" />
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0Z" />
+      <svg className="h-4.5 w-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
       </svg>
     ),
   },
@@ -78,13 +85,27 @@ const tabs: { id: StudyTab; label: string; icon: React.ReactNode }[] = [
     id: "settings",
     label: "تنظیمات",
     icon: (
-      <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-1.066 2.573c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+      <svg className="h-4.5 w-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-1.066 2.573c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
       </svg>
     ),
   },
 ];
+
+function subscribeMobile(callback: () => void) {
+  const mql = window.matchMedia("(max-width: 767px)");
+  mql.addEventListener("change", callback);
+  return () => mql.removeEventListener("change", callback);
+}
+
+function getMobileSnapshot() {
+  return window.matchMedia("(max-width: 767px)").matches;
+}
+
+function getMobileServerSnapshot() {
+  return false;
+}
 
 interface StudyDrawerProps {
   position?: "right" | "bottom";
@@ -95,15 +116,27 @@ interface StudyDrawerProps {
   bookSections?: { slug: string; title: string }[];
 }
 
-export function StudyDrawer({ position = "right", section, bookSections = [] }: StudyDrawerProps) {
+export function StudyDrawer({ position, section, bookSections = [] }: StudyDrawerProps) {
   const router = useRouter();
   const { isOpen, close } = useStudyDrawer();
-  const { activePageId, activePageIndex, totalPages, pages, setActivePage } = usePageContext();
-  const [activeTab, setActiveTab] = useState<StudyTab>("notes");
+  const { activePageId, pages, setActivePage } = usePageContext();
+  const isMobile = useSyncExternalStore(subscribeMobile, getMobileSnapshot, getMobileServerSnapshot);
+  const resolvedPosition: "right" | "bottom" = position ?? (isMobile ? "bottom" : "right");
+
+  const [activeTab, setActiveTab] = useState<StudyTab>("toc");
+  const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Import/Export state
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [importPreview, setImportPreview] = useState<ImportPreview | null>(null);
   const [importPayload, setImportPayload] = useState<unknown>(null);
-  const [importResult, setImportResult] = useState<{ inserted: number; updated: number; skipped: number; errors: string[] } | null>(null);
+  const [importResult, setImportResult] = useState<{
+    inserted: number;
+    updated: number;
+    skipped: number;
+    errors: string[];
+  } | null>(null);
   const [importing, setImporting] = useState(false);
   const [exporting, setExporting] = useState(false);
 
@@ -112,6 +145,7 @@ export function StudyDrawer({ position = "right", section, bookSections = [] }: 
   const [notesScope, setNotesScope] = useState<"page" | "book">("page");
   const [showNoteModal, setShowNoteModal] = useState(false);
   const [editingNote, setEditingNote] = useState<Note | null>(null);
+  const [confirmDeleteNoteId, setConfirmDeleteNoteId] = useState<string | null>(null);
 
   // Bookmarks state
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
@@ -121,13 +155,22 @@ export function StudyDrawer({ position = "right", section, bookSections = [] }: 
   const [highlightsScope, setHighlightsScope] = useState<"page" | "book">("page");
 
   // Settings state
-  const [fontSize, setFontSize] = useState(16);
-  const [lineHeight, setLineHeight] = useState(1.7);
-  const [measureWidth, setMeasureWidth] = useState(65);
+  const [fontSize, setFontSize] = useState<number>(DEFAULT_SETTINGS.fontSize);
+  const [lineHeight, setLineHeight] = useState<number>(DEFAULT_SETTINGS.lineHeight);
+  const [measureWidth, setMeasureWidth] = useState<number>(DEFAULT_SETTINGS.measureWidth);
 
-  const saveSetting = async (key: string, value: number | string | boolean) => {
+  const showToast = useCallback((type: "success" | "error", text: string) => {
+    setFeedback({ type, text });
+  }, []);
+
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = setTimeout(() => setFeedback(null), 4000);
+    return () => clearTimeout(timer);
+  }, [feedback]);
+
+  const persistSetting = async (key: string, value: number | string | boolean) => {
     try {
-      const { setSetting } = await import("@/lib/storage");
       await setSetting(key, value);
     } catch (e) {
       console.warn("Failed to save setting:", e);
@@ -153,7 +196,6 @@ export function StudyDrawer({ position = "right", section, bookSections = [] }: 
     let cancelled = false;
     (async () => {
       try {
-        const { getSetting } = await import("@/lib/storage");
         const [fs, lh, mw] = await Promise.all([
           getSetting("fontSize"),
           getSetting("lineHeight"),
@@ -260,16 +302,19 @@ export function StudyDrawer({ position = "right", section, bookSections = [] }: 
     try {
       if (currentPageBookmark) {
         await deleteBookmark(currentPageBookmark.id);
+        showToast("success", "کتاب‌نمای این صفحه حذف شد.");
       } else {
         await createBookmark({
           bookId: section.bookSlug,
           sectionId: section.slug,
           pageId: activePageId,
         });
+        showToast("success", "کتاب‌نما برای این صفحه ثبت شد.");
       }
       notifyBookmarksChanged();
     } catch (e) {
       console.error("Failed to toggle bookmark:", e);
+      showToast("error", "تغییر وضعیت کتاب‌نما ناموفق بود.");
     }
   };
 
@@ -277,8 +322,10 @@ export function StudyDrawer({ position = "right", section, bookSections = [] }: 
     try {
       await deleteBookmark(id);
       notifyBookmarksChanged();
+      showToast("success", "کتاب‌نما حذف شد.");
     } catch (e) {
       console.error("Failed to delete bookmark:", e);
+      showToast("error", "حذف کتاب‌نما ناموفق بود.");
     }
   };
 
@@ -287,7 +334,7 @@ export function StudyDrawer({ position = "right", section, bookSections = [] }: 
       const targetEl =
         (highlightId && document.querySelector(`mark[data-highlight-id="${highlightId}"]`)) ||
         document.querySelector(`[data-page-id="${targetPageId}"]`);
-      targetEl?.scrollIntoView({ behavior: "smooth", block: "center" });
+      targetEl?.scrollIntoView({ behavior: "smooth", block: "start" });
 
       const idx = pages.findIndex((p) => p.id === targetPageId);
       if (idx >= 0) {
@@ -310,8 +357,10 @@ export function StudyDrawer({ position = "right", section, bookSections = [] }: 
     try {
       await deleteHighlight(id);
       notifyHighlightsChanged();
+      showToast("success", "هایلایت حذف شد.");
     } catch (e) {
       console.error("Failed to delete highlight:", e);
+      showToast("error", "حذف هایلایت ناموفق بود.");
     }
   };
 
@@ -326,13 +375,14 @@ export function StudyDrawer({ position = "right", section, bookSections = [] }: 
   };
 
   const handleDeleteNote = async (noteId: string) => {
-    if (!confirm("آیا از حذف این یادداشت مطمئن هستید؟")) return;
     try {
       await deleteNote(noteId);
+      setConfirmDeleteNoteId(null);
       await loadNotes();
+      showToast("success", "یادداشت حذف شد.");
     } catch (e) {
       console.error("Failed to delete note:", e);
-      alert("حذف یادداشت ناموفق بود");
+      showToast("error", "حذف یادداشت ناموفق بود.");
     }
   };
 
@@ -341,6 +391,7 @@ export function StudyDrawer({ position = "right", section, bookSections = [] }: 
     try {
       if (editingNote) {
         await updateNote(editingNote.id, { content });
+        showToast("success", "یادداشت به‌روزرسانی شد.");
       } else {
         await createNote({
           bookId: section.bookSlug,
@@ -348,42 +399,53 @@ export function StudyDrawer({ position = "right", section, bookSections = [] }: 
           pageId: activePageId,
           content,
         });
+        showToast("success", "یادداشت جدید ذخیره شد.");
       }
       setShowNoteModal(false);
       setEditingNote(null);
       await loadNotes();
     } catch (e) {
       console.error("Failed to save note:", e);
-      alert("ذخیره نشد. لطفاً دوباره تلاش کنید.");
+      throw e;
     }
   };
 
   const handleFontSizeChange = (value: number) => {
-    setFontSize(value);
-    saveSetting("fontSize", value);
-    document.documentElement.style.setProperty("--font-size-base", `${value}px`);
+    const clamped = Math.min(24, Math.max(12, Math.round(value)));
+    setFontSize(clamped);
+    persistSetting("fontSize", clamped);
+    document.documentElement.style.setProperty("--font-size-base", `${clamped}px`);
   };
 
   const handleLineHeightChange = (value: number) => {
-    setLineHeight(value);
-    saveSetting("lineHeight", value);
-    document.documentElement.style.setProperty("--line-height-base", value.toString());
+    const rounded = Math.round(Math.min(2.5, Math.max(1.2, value)) * 10) / 10;
+    setLineHeight(rounded);
+    persistSetting("lineHeight", rounded);
+    document.documentElement.style.setProperty("--line-height-base", rounded.toString());
   };
 
   const handleMeasureWidthChange = (value: number) => {
-    setMeasureWidth(value);
-    saveSetting("measureWidth", value);
-    document.documentElement.style.setProperty("--measure-width", `${value}ch`);
+    const clamped = Math.min(100, Math.max(40, Math.round(value)));
+    setMeasureWidth(clamped);
+    persistSetting("measureWidth", clamped);
+    document.documentElement.style.setProperty("--measure-width", `${clamped}ch`);
+  };
+
+  const handleResetTypography = () => {
+    handleFontSizeChange(DEFAULT_SETTINGS.fontSize);
+    handleLineHeightChange(DEFAULT_SETTINGS.lineHeight);
+    handleMeasureWidthChange(DEFAULT_SETTINGS.measureWidth);
+    showToast("success", "تنظیمات تایپوگرافی به حالت پیش‌فرض بازگشت.");
   };
 
   const handleExport = async () => {
     setExporting(true);
     try {
-      const { downloadExport } = await import("@/lib/storage");
       await downloadExport();
+      showToast("success", "فایل پشتیبان با موفقیت دانلود شد.");
     } catch (e) {
       console.error("Export failed:", e);
-      alert(`خروجی گرفتن ناموفق بود: ${e instanceof Error ? e.message : String(e)}`);
+      showToast("error", `خروجی گرفتن ناموفق بود: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       setExporting(false);
     }
@@ -394,33 +456,49 @@ export function StudyDrawer({ position = "right", section, bookSections = [] }: 
     if (!file) return;
 
     try {
-      const { readImportFile, previewImport } = await import("@/lib/storage");
       const payload = await readImportFile(file);
       const preview = await previewImport(payload);
       setImportPreview(preview);
       setImportPayload(payload);
+      setImportResult(null);
       setShowImportDialog(true);
-    } catch (e) {
-      alert(`فایل نامعتبر است: ${e instanceof Error ? e.message : String(e)}`);
+    } catch (err) {
+      showToast("error", `فایل نامعتبر است: ${err instanceof Error ? err.message : String(err)}`);
     }
     e.target.value = "";
+  };
+
+  const handleImportCancel = () => {
+    setShowImportDialog(false);
+    setImportPreview(null);
+    setImportPayload(null);
   };
 
   const handleImportConfirm = async () => {
     if (!importPreview || !importPayload) return;
     setImporting(true);
     try {
-      const { importData } = await import("@/lib/storage");
       const result = await importData(importPayload, { merge: true });
       if (result.errors.length > 0) {
-        alert(`وارد کردن با خطا مواجه شد: ${result.errors.slice(0, 3).join(", ")}${result.errors.length > 3 ? " و موارد دیگر" : ""}`);
+        showToast(
+          "error",
+          `وارد کردن با خطا مواجه شد: ${result.errors.slice(0, 2).join("، ")}`
+        );
       } else {
-        alert(`وارد کردن موفق بود: ${result.inserted} افزوده، ${result.updated} به‌روزرسانی، ${result.skipped} رد شده`);
+        showToast(
+          "success",
+          `بازیابی انجام شد: ${result.inserted} افزوده، ${result.updated} به‌روزرسانی`
+        );
       }
-      setImportResult({ inserted: result.inserted, updated: result.updated, skipped: result.skipped, errors: result.errors });
+      setImportResult({
+        inserted: result.inserted,
+        updated: result.updated,
+        skipped: result.skipped,
+        errors: result.errors,
+      });
     } catch (e) {
       console.error("Import failed:", e);
-      alert(`وارد کردن ناموفق بود: ${e instanceof Error ? e.message : String(e)}`);
+      showToast("error", `وارد کردن ناموفق بود: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       setImporting(false);
       setShowImportDialog(false);
@@ -429,15 +507,23 @@ export function StudyDrawer({ position = "right", section, bookSections = [] }: 
     }
   };
 
-  if (!isOpen) return null;
+  const getTabCount = (id: StudyTab): number | null => {
+    if (id === "notes" && notes.length > 0) return notes.length;
+    if (id === "bookmarks" && bookmarks.length > 0) return bookmarks.length;
+    if (id === "highlights" && highlights.length > 0) return highlights.length;
+    return null;
+  };
 
   const renderTabContent = () => {
     switch (activeTab) {
       case "toc":
         return (
-          <div className="space-y-6">
+          <div className="space-y-6 animate-fade-in">
             <div>
-              <h3 className="text-lg font-semibold text-primary mb-3">صفحات این بخش</h3>
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-base font-bold text-primary">صفحات این بخش</h3>
+                <span className="text-xs font-mono text-tertiary">{pages.length} صفحه</span>
+              </div>
               {pages.length === 0 ? (
                 <p className="text-sm text-tertiary">صفحه‌ای ثبت نشده است.</p>
               ) : (
@@ -449,10 +535,10 @@ export function StudyDrawer({ position = "right", section, bookSections = [] }: 
                         key={page.id}
                         type="button"
                         onClick={() => jumpToLocation(section.slug, page.id)}
-                        className={`px-3 py-2 rounded-lg text-sm border transition-fast text-center ${
+                        className={`px-2.5 py-2 rounded-xl text-xs sm:text-sm border transition-fast text-center cursor-pointer ${
                           isCurrent
-                            ? "bg-accent-light text-accent border-accent/50 font-semibold"
-                            : "bg-surface-hover text-primary border-divider hover:border-accent/40"
+                            ? "bg-accent-light text-accent border-accent/60 font-bold shadow-xs"
+                            : "bg-surface-hover/70 text-primary border-divider hover:border-accent/40 hover:bg-surface-hover"
                         }`}
                       >
                         صفحه {page.sourcePage || idx + 1}
@@ -465,7 +551,7 @@ export function StudyDrawer({ position = "right", section, bookSections = [] }: 
 
             {bookSections.length > 0 && (
               <div className="pt-4 border-t border-divider">
-                <h4 className="text-base font-semibold text-primary mb-3">بخش‌های کتاب</h4>
+                <h4 className="text-base font-bold text-primary mb-3">بخش‌های کتاب</h4>
                 <ul className="space-y-1.5">
                   {bookSections.map((sec) => {
                     const isCurrentSec = sec.slug === section.slug;
@@ -480,15 +566,17 @@ export function StudyDrawer({ position = "right", section, bookSections = [] }: 
                             }
                             router.push(sectionUrl(section.bookSlug, sec.slug));
                           }}
-                          className={`w-full text-right px-3 py-2 rounded-lg text-sm transition-fast flex items-center justify-between ${
+                          className={`w-full text-right px-3 py-2.5 rounded-xl text-sm transition-fast flex items-center justify-between gap-2 cursor-pointer ${
                             isCurrentSec
-                              ? "bg-accent-light text-accent font-semibold"
-                              : "text-primary hover:bg-surface-hover"
+                              ? "bg-accent-light text-accent font-semibold border border-accent/25"
+                              : "text-primary hover:bg-surface-hover border border-transparent"
                           }`}
                         >
                           <span className="truncate">{sec.title}</span>
                           {isCurrentSec && (
-                            <span className="text-xs text-accent">در حال مطالعه</span>
+                            <span className="text-[11px] px-2 py-0.5 rounded-full bg-surface text-accent shrink-0">
+                              در حال مطالعه
+                            </span>
                           )}
                         </button>
                       </li>
@@ -499,21 +587,23 @@ export function StudyDrawer({ position = "right", section, bookSections = [] }: 
             )}
           </div>
         );
+
       case "notes":
         return (
-          <div className="space-y-4">
+          <div className="space-y-4 animate-fade-in">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-lg font-semibold text-primary">یادداشت‌ها</h3>
-              <Button variant="secondary" size="sm" onClick={handleAddNote}>
-                افزودن یادداشت
+              <h3 className="text-base font-bold text-primary">یادداشت‌ها</h3>
+              <Button variant="primary" size="sm" onClick={handleAddNote} disabled={!activePageId}>
+                + افزودن یادداشت
               </Button>
             </div>
-            <div className="inline-flex rounded-lg bg-surface-hover p-1 border border-divider">
+
+            <div className="inline-flex rounded-xl bg-surface-hover p-1 border border-divider">
               <button
                 type="button"
                 onClick={() => setNotesScope("page")}
-                className={`px-3 py-1 text-xs rounded-md transition-fast ${
-                  notesScope === "page" ? "bg-surface text-primary font-medium shadow-xs" : "text-secondary hover:text-primary"
+                className={`px-3 py-1 text-xs rounded-lg transition-fast cursor-pointer ${
+                  notesScope === "page" ? "bg-surface text-primary font-semibold shadow-xs" : "text-secondary hover:text-primary"
                 }`}
               >
                 صفحهٔ فعلی
@@ -521,24 +611,25 @@ export function StudyDrawer({ position = "right", section, bookSections = [] }: 
               <button
                 type="button"
                 onClick={() => setNotesScope("book")}
-                className={`px-3 py-1 text-xs rounded-md transition-fast ${
-                  notesScope === "book" ? "bg-surface text-primary font-medium shadow-xs" : "text-secondary hover:text-primary"
+                className={`px-3 py-1 text-xs rounded-lg transition-fast cursor-pointer ${
+                  notesScope === "book" ? "bg-surface text-primary font-semibold shadow-xs" : "text-secondary hover:text-primary"
                 }`}
               >
                 کل کتاب
               </button>
             </div>
+
             {notes.length === 0 ? (
-              <div className="text-center py-12 text-tertiary">
-                <svg className="mx-auto h-12 w-12 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <div className="text-center py-10 px-4 rounded-2xl border border-dashed border-divider text-tertiary">
+                <svg className="mx-auto h-10 w-10 mb-3 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                 </svg>
-                <p className="text-secondary">
+                <p className="text-sm text-secondary font-medium">
                   {notesScope === "book"
                     ? "هنوز یادداشتی برای این کتاب ثبت نشده است."
                     : "هنوز یادداشتی برای این صفحه ثبت نشده است."}
                 </p>
-                <p className="text-sm mt-1">برای افزودن یادداشت، دکمه «افزودن یادداشت» را بزنید.</p>
+                <p className="text-xs mt-1">برای ثبت نکتهٔ جدید، دکمهٔ «افزودن یادداشت» را بزنید.</p>
               </div>
             ) : (
               <ul className="space-y-3">
@@ -549,14 +640,17 @@ export function StudyDrawer({ position = "right", section, bookSections = [] }: 
                     note.sectionId === section.slug
                       ? pages.find((p) => p.id === note.pageId)?.sourcePage || note.pageId
                       : note.pageId;
+                  const isConfirming = confirmDeleteNoteId === note.id;
 
                   return (
-                    <li key={note.id} className="p-4 bg-surface-hover rounded-lg border border-divider space-y-2">
+                    <li key={note.id} className="p-3.5 bg-surface-hover/70 rounded-xl border border-divider space-y-2.5">
                       <div className="flex items-start justify-between gap-2">
-                        <p className="text-primary prose prose-sm flex-1">{note.content}</p>
-                        <div className="flex items-center gap-1 flex-shrink-0">
+                        <p className="text-sm text-primary leading-relaxed whitespace-pre-wrap flex-1">
+                          {note.content}
+                        </p>
+                        <div className="flex items-center gap-0.5 shrink-0">
                           <IconButton
-                            label="ویرایش"
+                            label="ویرایش یادداشت"
                             onClick={() => handleEditNote(note)}
                             className="text-secondary hover:text-primary"
                             size="sm"
@@ -566,8 +660,8 @@ export function StudyDrawer({ position = "right", section, bookSections = [] }: 
                             </svg>
                           </IconButton>
                           <IconButton
-                            label="حذف"
-                            onClick={() => handleDeleteNote(note.id)}
+                            label="حذف یادداشت"
+                            onClick={() => setConfirmDeleteNoteId(isConfirming ? null : note.id)}
                             className="text-secondary hover:text-error"
                             size="sm"
                           >
@@ -577,15 +671,38 @@ export function StudyDrawer({ position = "right", section, bookSections = [] }: 
                           </IconButton>
                         </div>
                       </div>
-                      <div className="text-xs text-tertiary flex items-center justify-between gap-2">
+
+                      {isConfirming && (
+                        <div className="flex items-center justify-between gap-2 p-2 rounded-lg bg-error-bg border border-error/30 text-xs animate-fade-in">
+                          <span className="text-error font-medium">حذف شود؟</span>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteNote(note.id)}
+                              className="px-2.5 py-1 rounded-md bg-error text-white font-medium hover:opacity-90 transition-fast cursor-pointer"
+                            >
+                              تأیید حذف
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteNoteId(null)}
+                              className="px-2.5 py-1 rounded-md bg-surface text-secondary border border-divider hover:text-primary transition-fast cursor-pointer"
+                            >
+                              انصراف
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="text-xs text-tertiary flex items-center justify-between gap-2 pt-1 border-t border-divider/60">
                         <button
                           type="button"
                           onClick={() => jumpToLocation(note.sectionId, note.pageId)}
-                          className="text-accent hover:underline focus:outline-none"
+                          className="text-accent hover:underline focus:outline-none truncate cursor-pointer"
                         >
                           {sectionTitle} • صفحه {sourcePage}
                         </button>
-                        <span>{new Date(note.updatedAt).toLocaleDateString("fa-IR")}</span>
+                        <span className="shrink-0">{new Date(note.updatedAt).toLocaleDateString("fa-IR")}</span>
                       </div>
                     </li>
                   );
@@ -594,27 +711,29 @@ export function StudyDrawer({ position = "right", section, bookSections = [] }: 
             )}
           </div>
         );
+
       case "bookmarks":
         return (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-primary">کتاب‌نماها</h3>
+          <div className="space-y-4 animate-fade-in">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-base font-bold text-primary">کتاب‌نماها</h3>
               <Button
-                variant="secondary"
+                variant={currentPageBookmark ? "secondary" : "primary"}
                 size="sm"
                 onClick={handleToggleCurrentBookmark}
                 disabled={!activePageId}
               >
-                {currentPageBookmark ? "حذف کتاب‌نمای صفحه" : "افزودن کتاب‌نما"}
+                {currentPageBookmark ? "حذف کتاب‌نمای صفحه" : "+ نشانه‌گذاری صفحه"}
               </Button>
             </div>
+
             {bookmarks.length === 0 ? (
-              <div className="text-center py-12 text-tertiary">
-                <svg className="mx-auto h-12 w-12 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <div className="text-center py-10 px-4 rounded-2xl border border-dashed border-divider text-tertiary">
+                <svg className="mx-auto h-10 w-10 mb-3 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
                 </svg>
-                <p className="text-secondary">هنوز کتاب‌نمایی برای این کتاب ثبت نشده است.</p>
-                <p className="text-sm mt-1">برای نشانه‌گذاری صفحهٔ فعلی، دکمه «افزودن کتاب‌نما» را بزنید.</p>
+                <p className="text-sm text-secondary font-medium">هنوز کتاب‌نمایی برای این کتاب ثبت نشده است.</p>
+                <p className="text-xs mt-1">برای نشانه‌گذاری صفحهٔ فعلی، دکمهٔ بالا یا آیکون نوار ابزار را بزنید.</p>
               </div>
             ) : (
               <ul className="space-y-2.5">
@@ -631,18 +750,18 @@ export function StudyDrawer({ position = "right", section, bookSections = [] }: 
                   return (
                     <li
                       key={bookmark.id}
-                      className={`p-3 rounded-lg border transition-fast flex items-center justify-between gap-2 ${
+                      className={`p-3 rounded-xl border transition-fast flex items-center justify-between gap-2 ${
                         isCurrent
-                          ? "bg-accent-light/70 border-accent/40"
-                          : "bg-surface-hover border-divider hover:border-accent/40"
+                          ? "bg-accent-light/70 border-accent/45"
+                          : "bg-surface-hover/70 border-divider hover:border-accent/40"
                       }`}
                     >
                       <button
                         type="button"
                         onClick={() => handleJumpToBookmark(bookmark)}
-                        className="flex-1 text-right min-w-0 focus:outline-none"
+                        className="flex-1 text-right min-w-0 focus:outline-none cursor-pointer"
                       >
-                        <p className="font-medium text-primary truncate">{sectionTitle}</p>
+                        <p className="font-semibold text-sm text-primary truncate">{sectionTitle}</p>
                         <p className="text-xs text-secondary mt-0.5">
                           صفحه {sourcePage} • {new Date(bookmark.updatedAt).toLocaleDateString("fa-IR")}
                         </p>
@@ -650,7 +769,7 @@ export function StudyDrawer({ position = "right", section, bookSections = [] }: 
                       <IconButton
                         label="حذف کتاب‌نما"
                         onClick={() => handleDeleteBookmark(bookmark.id)}
-                        className="text-secondary hover:text-error flex-shrink-0"
+                        className="text-secondary hover:text-error shrink-0"
                         size="sm"
                       >
                         <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -664,17 +783,18 @@ export function StudyDrawer({ position = "right", section, bookSections = [] }: 
             )}
           </div>
         );
+
       case "highlights":
         return (
-          <div className="space-y-4">
+          <div className="space-y-4 animate-fade-in">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-lg font-semibold text-primary">هایلایت‌ها</h3>
-              <div className="inline-flex rounded-lg bg-surface-hover p-1 border border-divider">
+              <h3 className="text-base font-bold text-primary">هایلایت‌ها</h3>
+              <div className="inline-flex rounded-xl bg-surface-hover p-1 border border-divider">
                 <button
                   type="button"
                   onClick={() => setHighlightsScope("page")}
-                  className={`px-3 py-1 text-xs rounded-md transition-fast ${
-                    highlightsScope === "page" ? "bg-surface text-primary font-medium shadow-xs" : "text-secondary hover:text-primary"
+                  className={`px-3 py-1 text-xs rounded-lg transition-fast cursor-pointer ${
+                    highlightsScope === "page" ? "bg-surface text-primary font-semibold shadow-xs" : "text-secondary hover:text-primary"
                   }`}
                 >
                   صفحهٔ فعلی
@@ -682,26 +802,26 @@ export function StudyDrawer({ position = "right", section, bookSections = [] }: 
                 <button
                   type="button"
                   onClick={() => setHighlightsScope("book")}
-                  className={`px-3 py-1 text-xs rounded-md transition-fast ${
-                    highlightsScope === "book" ? "bg-surface text-primary font-medium shadow-xs" : "text-secondary hover:text-primary"
+                  className={`px-3 py-1 text-xs rounded-lg transition-fast cursor-pointer ${
+                    highlightsScope === "book" ? "bg-surface text-primary font-semibold shadow-xs" : "text-secondary hover:text-primary"
                   }`}
                 >
                   کل کتاب
                 </button>
               </div>
             </div>
+
             {highlights.length === 0 ? (
-              <div className="text-center py-12 text-tertiary">
-                <svg className="mx-auto h-12 w-12 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253v-13Z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 12a3 3 0 11-6 0 3 3 0 016 0Z" />
+              <div className="text-center py-10 px-4 rounded-2xl border border-dashed border-divider text-tertiary">
+                <svg className="mx-auto h-10 w-10 mb-3 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                 </svg>
-                <p className="text-secondary">
+                <p className="text-sm text-secondary font-medium">
                   {highlightsScope === "book"
                     ? "هنوز هایلایتی برای این کتاب ثبت نشده است."
                     : "هنوز هایلایتی برای این صفحه ثبت نشده است."}
                 </p>
-                <p className="text-sm mt-1">بخشی از متن را انتخاب کنید و رنگ دلخواه را بزنید.</p>
+                <p className="text-xs mt-1">بخشی از متن را انتخاب کنید و رنگ دلخواه را بزنید.</p>
               </div>
             ) : (
               <ul className="space-y-2.5">
@@ -716,17 +836,17 @@ export function StudyDrawer({ position = "right", section, bookSections = [] }: 
                   return (
                     <li
                       key={item.id}
-                      className="p-3 rounded-lg bg-surface-hover border border-divider hover:border-accent/40 transition-fast flex items-start gap-2.5"
+                      className="p-3 rounded-xl bg-surface-hover/70 border border-divider hover:border-accent/40 transition-fast flex items-start gap-2.5"
                     >
                       <span
-                        className="w-1.5 self-stretch rounded-full flex-shrink-0"
+                        className="w-1.5 self-stretch rounded-full shrink-0"
                         style={{ backgroundColor: item.color }}
                         aria-hidden="true"
                       />
                       <button
                         type="button"
                         onClick={() => jumpToLocation(item.sectionId, item.pageId, item.id)}
-                        className="flex-1 text-right min-w-0 focus:outline-none"
+                        className="flex-1 text-right min-w-0 focus:outline-none cursor-pointer"
                       >
                         <p className="text-sm text-primary line-clamp-3 leading-relaxed">
                           «{item.quote}»
@@ -738,7 +858,7 @@ export function StudyDrawer({ position = "right", section, bookSections = [] }: 
                       <IconButton
                         label="حذف هایلایت"
                         onClick={() => handleDeleteHighlight(item.id)}
-                        className="text-secondary hover:text-error flex-shrink-0"
+                        className="text-secondary hover:text-error shrink-0"
                         size="sm"
                       >
                         <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -752,73 +872,163 @@ export function StudyDrawer({ position = "right", section, bookSections = [] }: 
             )}
           </div>
         );
+
       case "settings":
         return (
-          <div className="space-y-6">
-            <h3 className="text-lg font-semibold text-primary">تنظیمات مطالعه</h3>
-
-            <div>
-              <h4 className="font-medium text-primary mb-3">اندازه فونت</h4>
-              <div className="flex items-center gap-4">
-                <Button variant="ghost" size="sm" className="w-10 h-10" onClick={() => handleFontSizeChange(Math.max(12, fontSize - 1))}>
-                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                </Button>
-                <div className="flex-1 h-2 bg-divider rounded-full overflow-hidden">
-                  <div className="h-full bg-accent rounded-full" style={{ width: `${((fontSize - 12) / 12) * 100}%` }} />
-                </div>
-                <Button variant="ghost" size="sm" className="w-10 h-10" onClick={() => handleFontSizeChange(Math.min(24, fontSize + 1))}>
-                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                  </svg>
-                </Button>
-                <span className="w-12 text-center text-sm font-mono">{fontSize}px</span>
-              </div>
+          <div className="space-y-6 animate-fade-in">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-base font-bold text-primary">تنظیمات مطالعه</h3>
+              <button
+                type="button"
+                onClick={handleResetTypography}
+                className="text-xs text-accent hover:underline font-medium cursor-pointer"
+              >
+                بازگشت به پیش‌فرض
+              </button>
             </div>
 
-            <div>
-              <h4 className="font-medium text-primary mb-3">ارتفاع خط</h4>
-              <div className="flex items-center gap-4">
-                <Button variant="ghost" size="sm" className="w-10 h-10" onClick={() => handleLineHeightChange(Math.max(1.2, lineHeight - 0.1))}>
-                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                </Button>
-                <div className="flex-1 h-2 bg-divider rounded-full overflow-hidden">
-                  <div className="h-full bg-accent rounded-full" style={{ width: `${((lineHeight - 1.2) / 1.3) * 100}%` }} />
+            <div className="space-y-4">
+              {/* Font size */}
+              <div className="p-3.5 rounded-xl bg-surface-hover/60 border border-divider/80 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="reader-font-size" className="text-sm font-medium text-primary">
+                    اندازهٔ قلم
+                  </label>
+                  <span className="text-xs font-mono font-semibold text-accent bg-accent-light px-2 py-0.5 rounded-md">
+                    {fontSize}px
+                  </span>
                 </div>
-                <Button variant="ghost" size="sm" className="w-10 h-10" onClick={() => handleLineHeightChange(Math.min(2.5, lineHeight + 0.1))}>
-                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                  </svg>
-                </Button>
-                <span className="w-12 text-center text-sm font-mono">{lineHeight.toFixed(1)}</span>
+                <div className="flex items-center gap-2.5">
+                  <IconButton
+                    label="کاهش اندازه فونت"
+                    size="sm"
+                    onClick={() => handleFontSizeChange(fontSize - 1)}
+                    disabled={fontSize <= 12}
+                    className="border border-divider bg-surface"
+                  >
+                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
+                    </svg>
+                  </IconButton>
+                  <input
+                    id="reader-font-size"
+                    type="range"
+                    min={12}
+                    max={24}
+                    step={1}
+                    value={fontSize}
+                    onChange={(e) => handleFontSizeChange(Number(e.target.value))}
+                    className="reader-range flex-1"
+                  />
+                  <IconButton
+                    label="افزایش اندازه فونت"
+                    size="sm"
+                    onClick={() => handleFontSizeChange(fontSize + 1)}
+                    disabled={fontSize >= 24}
+                    className="border border-divider bg-surface"
+                  >
+                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                    </svg>
+                  </IconButton>
+                </div>
               </div>
-            </div>
 
-            <div>
-              <h4 className="font-medium text-primary mb-3">عرض متن (Measure)</h4>
-              <div className="flex items-center gap-4">
-                <Button variant="ghost" size="sm" className="w-10 h-10" onClick={() => handleMeasureWidthChange(Math.max(40, measureWidth - 5))}>
-                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                </Button>
-                <div className="flex-1 h-2 bg-divider rounded-full overflow-hidden">
-                  <div className="h-full bg-accent rounded-full" style={{ width: `${((measureWidth - 40) / 40) * 100}%` }} />
+              {/* Line height */}
+              <div className="p-3.5 rounded-xl bg-surface-hover/60 border border-divider/80 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="reader-line-height" className="text-sm font-medium text-primary">
+                    فاصلهٔ خطوط
+                  </label>
+                  <span className="text-xs font-mono font-semibold text-accent bg-accent-light px-2 py-0.5 rounded-md">
+                    {lineHeight.toFixed(1)}
+                  </span>
                 </div>
-                <Button variant="ghost" size="sm" className="w-10 h-10" onClick={() => handleMeasureWidthChange(Math.min(100, measureWidth + 5))}>
-                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                  </svg>
-                </Button>
-                <span className="w-12 text-center text-sm font-mono">{measureWidth}ch</span>
+                <div className="flex items-center gap-2.5">
+                  <IconButton
+                    label="کاهش فاصله خطوط"
+                    size="sm"
+                    onClick={() => handleLineHeightChange(lineHeight - 0.1)}
+                    disabled={lineHeight <= 1.2}
+                    className="border border-divider bg-surface"
+                  >
+                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
+                    </svg>
+                  </IconButton>
+                  <input
+                    id="reader-line-height"
+                    type="range"
+                    min={1.2}
+                    max={2.5}
+                    step={0.1}
+                    value={lineHeight}
+                    onChange={(e) => handleLineHeightChange(Number(e.target.value))}
+                    className="reader-range flex-1"
+                  />
+                  <IconButton
+                    label="افزایش فاصله خطوط"
+                    size="sm"
+                    onClick={() => handleLineHeightChange(lineHeight + 0.1)}
+                    disabled={lineHeight >= 2.5}
+                    className="border border-divider bg-surface"
+                  >
+                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                    </svg>
+                  </IconButton>
+                </div>
+              </div>
+
+              {/* Measure width */}
+              <div className="p-3.5 rounded-xl bg-surface-hover/60 border border-divider/80 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="reader-measure-width" className="text-sm font-medium text-primary">
+                    عرض ستون متن
+                  </label>
+                  <span className="text-xs font-mono font-semibold text-accent bg-accent-light px-2 py-0.5 rounded-md">
+                    {measureWidth}ch
+                  </span>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <IconButton
+                    label="کاهش عرض متن"
+                    size="sm"
+                    onClick={() => handleMeasureWidthChange(measureWidth - 5)}
+                    disabled={measureWidth <= 40}
+                    className="border border-divider bg-surface"
+                  >
+                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
+                    </svg>
+                  </IconButton>
+                  <input
+                    id="reader-measure-width"
+                    type="range"
+                    min={40}
+                    max={100}
+                    step={5}
+                    value={measureWidth}
+                    onChange={(e) => handleMeasureWidthChange(Number(e.target.value))}
+                    className="reader-range flex-1"
+                  />
+                  <IconButton
+                    label="افزایش عرض متن"
+                    size="sm"
+                    onClick={() => handleMeasureWidthChange(measureWidth + 5)}
+                    disabled={measureWidth >= 100}
+                    className="border border-divider bg-surface"
+                  >
+                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                    </svg>
+                  </IconButton>
+                </div>
               </div>
             </div>
 
             <div className="pt-4 border-t border-divider space-y-3">
-              <h4 className="font-medium text-primary mb-3">پشتیبان‌گیری و بازیابی</h4>
+              <h4 className="text-sm font-bold text-primary">پشتیبان‌گیری و بازیابی (JSON)</h4>
 
               <div className="flex flex-col gap-2">
                 <Button
@@ -826,38 +1036,42 @@ export function StudyDrawer({ position = "right", section, bookSections = [] }: 
                   className="w-full"
                   onClick={handleExport}
                   disabled={exporting}
+                  loading={exporting}
                 >
-                  {exporting ? "در حال تهیه خروجی..." : "خروجی گرفتن داده‌ها (JSON)"}
+                  {exporting ? "در حال تهیه خروجی..." : "خروجی گرفتن داده‌ها"}
                 </Button>
 
-                <label className="cursor-pointer">
-                  <Button variant="secondary" className="w-full">
-                    وارد کردن داده‌ها (JSON)
-                  </Button>
-                  <input
-                    type="file"
-                    accept=".json"
-                    onChange={handleImportFileSelect}
-                    className="hidden"
-                  />
-                </label>
+                <Button
+                  variant="secondary"
+                  className="w-full"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  وارد کردن داده‌ها
+                </Button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".json"
+                  onChange={handleImportFileSelect}
+                  className="hidden"
+                />
               </div>
 
-              {importPreview && (
-                <div className="p-3 bg-surface-hover rounded-lg border border-divider space-y-2">
-                  <h5 className="font-medium text-primary">پیش‌نمایش وارد کردن:</h5>
-                  <div className="text-sm text-secondary space-y-1">
+              {showImportDialog && importPreview && (
+                <div className="p-3.5 bg-surface-hover rounded-xl border border-divider space-y-2.5 animate-scale-in">
+                  <h5 className="font-semibold text-sm text-primary">پیش‌نمایش بازیابی:</h5>
+                  <div className="text-xs text-secondary space-y-1">
                     <div>یادداشت‌ها: {importPreview.recordCounts.notes} ({importPreview.conflicts.notes} تداخل)</div>
                     <div>هایلایت‌ها: {importPreview.recordCounts.highlights} ({importPreview.conflicts.highlights} تداخل)</div>
                     <div>کتاب‌نماها: {importPreview.recordCounts.bookmarks} ({importPreview.conflicts.bookmarks} تداخل)</div>
                     <div>صفحات خوانده‌شده: {importPreview.recordCounts.readPages}</div>
-                    <div>مواقع خواندن: {importPreview.recordCounts.readingPositions}</div>
+                    <div>موقعیت‌های مطالعه: {importPreview.recordCounts.readingPositions}</div>
                   </div>
-                  <div className="flex gap-2 pt-2">
-                    <Button variant="primary" size="sm" onClick={handleImportConfirm} disabled={importing}>
-                      {importing ? "در حال وارد کردن..." : "تأیید و وارد کردن"}
+                  <div className="flex gap-2 pt-1">
+                    <Button variant="primary" size="sm" onClick={handleImportConfirm} disabled={importing} loading={importing}>
+                      {importing ? "در حال بازیابی..." : "تأیید و وارد کردن"}
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={() => setShowImportDialog(false)}>
+                    <Button variant="ghost" size="sm" onClick={handleImportCancel} disabled={importing}>
                       انصراف
                     </Button>
                   </div>
@@ -865,16 +1079,15 @@ export function StudyDrawer({ position = "right", section, bookSections = [] }: 
               )}
 
               {importResult && (
-                <div className="p-3 rounded-lg border border-divider space-y-1">
-                  <h5 className="font-medium text-primary">نتیجه وارد کردن:</h5>
-                  <div className="text-sm text-secondary space-y-1">
+                <div className="p-3.5 rounded-xl bg-surface-hover/60 border border-divider space-y-1 text-xs animate-fade-in">
+                  <h5 className="font-semibold text-sm text-primary mb-1">نتیجهٔ بازیابی:</h5>
+                  <div className="text-secondary space-y-0.5">
                     <div>افزوده شده: {importResult.inserted}</div>
                     <div>به‌روزرسانی شده: {importResult.updated}</div>
                     <div>رد شده: {importResult.skipped}</div>
                     {importResult.errors.length > 0 && (
-                      <div className="text-error mt-2 text-xs">
-                        خطاها: {importResult.errors.slice(0, 3).join(", ")}
-                        {importResult.errors.length > 3 && ` و ${importResult.errors.length - 3} مورد دیگر`}
+                      <div className="text-error mt-1.5">
+                        خطاها: {importResult.errors.slice(0, 3).join("، ")}
                       </div>
                     )}
                   </div>
@@ -886,81 +1099,126 @@ export function StudyDrawer({ position = "right", section, bookSections = [] }: 
     }
   };
 
-  if (!isOpen) return null;
-
   return (
     <>
       <Drawer
-      open={isOpen}
-      onClose={close}
-      position={position}
-      title={position === "right" ? "پانل مطالعه" : undefined}
-      mobileFullWidth={true}
-    >
-      <div className="flex flex-col h-full">
-        {/* Tab Bar - only on desktop side panel */}
-        {position === "right" && (
-          <nav className="border-b border-divider overflow-x-auto" aria-label="برگه‌های پانل مطالعه">
-            <ul className="flex justify-between" role="tablist">
-              {tabs.map((tab) => (
-                <li key={tab.id} role="presentation" className="flex-1 min-w-0">
-                  <button
-                    role="tab"
-                    aria-selected={activeTab === tab.id}
-                    aria-label={tab.label}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`
-                      w-full flex flex-col items-center gap-1 px-1.5 py-2.5 text-xs font-medium transition-fast
-                      border-b-2 -mb-px whitespace-nowrap
-                      ${activeTab === tab.id
-                        ? "border-accent text-accent bg-accent-light/40"
-                        : "border-transparent text-tertiary hover:text-secondary"
-                      }
-                    `}
-                  >
-                    {tab.icon}
-                    <span>{tab.label}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        )}
+        open={isOpen}
+        onClose={close}
+        position={resolvedPosition}
+        title={resolvedPosition === "right" ? "پانل مطالعه" : undefined}
+        mobileFullWidth={true}
+      >
+        <div className="flex flex-col h-full min-h-0">
+          {/* Desktop / Tablet Top Tab Bar */}
+          {resolvedPosition === "right" && (
+            <nav className="border-b border-divider shrink-0 bg-surface" aria-label="برگه‌های پانل مطالعه">
+              <ul className="flex" role="tablist">
+                {tabs.map((tab) => {
+                  const count = getTabCount(tab.id);
+                  const isActive = activeTab === tab.id;
+                  return (
+                    <li key={tab.id} role="presentation" className="flex-1 min-w-0">
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        aria-label={tab.label}
+                        onClick={() => setActiveTab(tab.id)}
+                        className={`
+                          relative w-full flex flex-col items-center gap-1 px-1 py-2.5 text-[11px] font-medium transition-fast
+                          border-b-2 cursor-pointer whitespace-nowrap
+                          ${isActive
+                            ? "border-accent text-accent bg-accent-light/40"
+                            : "border-transparent text-tertiary hover:text-secondary hover:bg-surface-hover/50"
+                          }
+                        `}
+                      >
+                        <span className="relative">
+                          {tab.icon}
+                          {count !== null && (
+                            <span className="absolute -top-1.5 -left-2 min-w-[16px] h-4 px-1 rounded-full bg-accent text-inverse text-[10px] font-mono flex items-center justify-center">
+                              {count}
+                            </span>
+                          )}
+                        </span>
+                        <span className="truncate max-w-full">{tab.label}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </nav>
+          )}
 
-        {/* Mobile Tab Bar - only on bottom sheet */}
-        {position === "bottom" && (
-          <nav className="border-t border-divider sticky bottom-0 bg-surface/95 backdrop-blur-sm z-sticky" aria-label="برگه‌های پانل مطالعه">
-            <ul className="flex" role="tablist">
-              {tabs.map((tab) => (
-                <li key={tab.id} role="presentation" className="flex-1">
-                  <button
-                    role="tab"
-                    aria-selected={activeTab === tab.id}
-                    aria-label={tab.label}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`
-                      w-full flex flex-col items-center gap-1 px-2 py-2 text-xs font-medium transition-fast
-                      ${activeTab === tab.id
-                        ? "text-accent"
-                        : "text-tertiary hover:text-secondary"
-                      }
-                    `}
-                  >
-                    {tab.icon}
-                    <span>{tab.label}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        )}
+          {/* Inline Feedback Toast */}
+          {feedback && (
+            <div
+              role="status"
+              className={`mx-4 mt-3 px-3 py-2 rounded-xl text-xs font-medium border flex items-center justify-between gap-2 shrink-0 animate-fade-in ${
+                feedback.type === "error"
+                  ? "bg-error-bg text-error border-error/30"
+                  : "bg-success-bg text-success border-success/30"
+              }`}
+            >
+              <span>{feedback.text}</span>
+              <button
+                type="button"
+                onClick={() => setFeedback(null)}
+                className="opacity-70 hover:opacity-100 cursor-pointer"
+                aria-label="بستن پیام"
+              >
+                ✕
+              </button>
+            </div>
+          )}
 
-        {/* Tab Content */}
-        <div className="flex-1 overflow-y-auto" role="tabpanel" aria-labelledby={`tab-${activeTab}`}>
-          {renderTabContent()}
+          {/* Tab Content */}
+          <div className="flex-1 overflow-y-auto p-4" role="tabpanel" aria-label={tabs.find((t) => t.id === activeTab)?.label}>
+            {renderTabContent()}
+          </div>
+
+          {/* Mobile Bottom Tab Bar */}
+          {resolvedPosition === "bottom" && (
+            <nav className="border-t border-divider shrink-0 bg-surface/95 backdrop-blur-sm" aria-label="برگه‌های پانل مطالعه">
+              <ul className="flex" role="tablist">
+                {tabs.map((tab) => {
+                  const count = getTabCount(tab.id);
+                  const isActive = activeTab === tab.id;
+                  return (
+                    <li key={tab.id} role="presentation" className="flex-1 min-w-0">
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        aria-label={tab.label}
+                        onClick={() => setActiveTab(tab.id)}
+                        className={`
+                          w-full flex flex-col items-center gap-1 px-1 py-2 text-[11px] font-medium transition-fast cursor-pointer
+                          ${isActive
+                            ? "text-accent bg-accent-light/30"
+                            : "text-tertiary hover:text-secondary"
+                          }
+                        `}
+                      >
+                        <span className="relative">
+                          {tab.icon}
+                          {count !== null && (
+                            <span className="absolute -top-1.5 -left-2 min-w-[16px] h-4 px-1 rounded-full bg-accent text-inverse text-[10px] font-mono flex items-center justify-center">
+                              {count}
+                            </span>
+                          )}
+                        </span>
+                        <span className="truncate max-w-full">{tab.label}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </nav>
+          )}
         </div>
-      </div>
-    </Drawer>
+      </Drawer>
+
       <NoteModal
         isOpen={showNoteModal}
         onClose={() => {

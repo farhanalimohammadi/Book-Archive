@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, ReactNode } from "react";
+import { useEffect, useRef, useSyncExternalStore, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { IconButton } from "./IconButton";
 
@@ -16,6 +16,8 @@ interface DrawerProps {
   mobileFullWidth?: boolean;
 }
 
+const emptySubscribe = () => () => {};
+
 export function Drawer({
   open,
   onClose,
@@ -27,22 +29,24 @@ export function Drawer({
 }: DrawerProps) {
   const overlayRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const isClient = useSyncExternalStore(emptySubscribe, () => true, () => false);
 
   useEffect(() => {
+    if (!open) return;
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         onClose();
       }
     };
 
-    if (open) {
-      document.addEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = "hidden";
-    }
+    document.addEventListener("keydown", handleKeyDown);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
 
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = "";
+      document.body.style.overflow = prevOverflow;
     };
   }, [open, onClose]);
 
@@ -52,48 +56,76 @@ export function Drawer({
     }
   };
 
+  if (!isClient) {
+    return null;
+  }
+
+  const positionClasses =
+    position === "right"
+      ? "right-0 top-0 h-full w-full sm:w-[390px] max-w-[94vw] border-l border-divider"
+      : position === "left"
+      ? "left-0 top-0 h-full w-full sm:w-[390px] max-w-[94vw] border-r border-divider"
+      : `bottom-0 left-0 right-0 h-[78vh] max-h-[88vh] rounded-t-2xl border-t border-divider ${
+          mobileFullWidth ? "w-full" : ""
+        }`;
+
+  const closedTransform =
+    position === "right"
+      ? "translate-x-full"
+      : position === "left"
+      ? "-translate-x-full"
+      : "translate-y-full";
+
   const drawerContent = (
     <div
       ref={overlayRef}
-      className={`fixed inset-0 z-modal-backdrop bg-overlay transition-opacity duration-normal ${open ? "opacity-100" : "opacity-0 pointer-events-none"}`}
+      className={`fixed inset-0 z-modal-backdrop bg-overlay backdrop-blur-[2px] transition-opacity duration-normal ${
+        open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+      }`}
       onClick={handleOverlayClick}
-      aria-hidden="true"
+      aria-hidden={!open}
     >
       <div
         ref={contentRef}
         className={`
-          fixed z-modal flex flex-col bg-surface shadow-xl transition-all duration-normal ease-out
-          ${position === "right" ? "right-0 top-0 h-full w-full sm:w-[360px] max-w-[92vw]" : ""}
-          ${position === "left" ? "left-0 top-0 h-full w-full sm:w-[360px] max-w-[92vw]" : ""}
-          ${position === "bottom" ? "bottom-0 left-0 right-0 h-[60vh] max-h-[85vh]" : ""}
-          ${mobileFullWidth && position === "bottom" ? "w-full" : ""}
-          ${open ? "translate-x-0 translate-y-0 opacity-100" : position === "right" ? "translate-x-full" : position === "left" ? "-translate-x-full" : "translate-y-full"}
+          fixed z-modal flex flex-col bg-surface shadow-xl transition-transform duration-normal ease-out
+          ${positionClasses}
+          ${open ? "translate-x-0 translate-y-0" : closedTransform}
           ${className}
         `}
         role="dialog"
         aria-modal="true"
         aria-labelledby={title ? "drawer-title" : undefined}
       >
+        {position === "bottom" && (
+          <div className="pt-2.5 pb-1 flex justify-center shrink-0" aria-hidden="true">
+            <div className="w-10 h-1 rounded-full bg-divider-strong" />
+          </div>
+        )}
+
         {(title || position === "bottom") && (
-          <header className="flex items-center justify-between p-4 border-b border-divider sticky top-0 bg-surface/95 backdrop-blur-sm z-sticky">
-            {title && <h2 id="drawer-title" className="text-lg font-semibold text-primary">{title}</h2>}
-            <IconButton label="بستن" onClick={onClose}>
-              <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <header className="flex items-center justify-between px-4 py-3 border-b border-divider shrink-0 bg-surface/95 backdrop-blur-sm">
+            {title ? (
+              <h2 id="drawer-title" className="text-base sm:text-lg font-bold text-primary">
+                {title}
+              </h2>
+            ) : (
+              <span className="text-sm font-semibold text-primary">پانل مطالعه</span>
+            )}
+            <IconButton label="بستن" onClick={onClose} size="sm">
+              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
             </IconButton>
           </header>
         )}
-        <div className="flex-1 overflow-y-auto p-4">
+
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
           {children}
         </div>
       </div>
     </div>
   );
-
-  if (typeof window === "undefined") {
-    return null;
-  }
 
   return createPortal(drawerContent, document.body);
 }

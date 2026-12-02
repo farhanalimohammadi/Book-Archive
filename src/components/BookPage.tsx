@@ -14,11 +14,11 @@ export function BookPage({ id, sourcePage, children }: BookPageProps) {
       id={`page-${id}`}
       data-page-id={id}
       data-source-page={sourcePage}
-      className="section-page prose max-w-none"
+      className="book-page"
       aria-labelledby={`page-${id}-label`}
     >
-      <div className="flex items-center gap-3 mb-6" aria-hidden="true">
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-surface-hover text-secondary border border-divider/70">
+      <div className="flex items-center gap-3 mb-5" aria-hidden="true">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-surface-hover text-secondary border border-divider/80 shadow-xs">
           صفحه {sourcePage}
         </span>
         <div className="flex-1 h-px bg-divider/60" />

@@ -164,10 +164,10 @@ cp -r /backup/location/books public/
 npm run dev
 
 # 2. Make changes to content
-# Edit content/books/book-1/sections/chapter-03.mdx
+# Edit content/books/building-microservices/sections/chapter-03.mdx
 
 # 3. Test reading features
-# Open http://localhost:3000/اسم-کتاب/۳
+# Open http://localhost:3000/ساخت-میکروسرویس‌ها/۳
 # Add notes, bookmarks, change settings
 
 # 4. Backup reading data

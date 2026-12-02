@@ -30,13 +30,23 @@ export function ProgressRing({
   color = "primary",
 }: ProgressRingProps) {
   const clampedValue = Math.max(0, Math.min(100, value));
+  const rounded = Math.round(clampedValue);
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (clampedValue / 100) * circumference;
 
   return (
-    <div className={`relative inline-flex items-center justify-center ${className}`} style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="transform -rotate-90" role="img" aria-label={`پیشرفت مطالعه: ${Math.round(clampedValue)} درصد`}>
+    <div
+      className={`relative inline-flex items-center justify-center ${className}`}
+      style={{ width: size, height: size }}
+    >
+      <svg
+        width={size}
+        height={size}
+        className="transform -rotate-90"
+        role="img"
+        aria-label={`پیشرفت مطالعه: ${rounded} درصد`}
+      >
         <circle
           className={trackColorClasses[color]}
           strokeWidth={strokeWidth}
@@ -47,7 +57,7 @@ export function ProgressRing({
           cy={size / 2}
         />
         <circle
-          className={`${colorClasses[color]} transition-all duration-500 ease-out`}
+          className={`${colorClasses[color]} transition-all duration-slow ease-out`}
           strokeWidth={strokeWidth}
           strokeDasharray={circumference}
           strokeDashoffset={offset}
@@ -60,8 +70,11 @@ export function ProgressRing({
         />
       </svg>
       {showLabel && (
-        <span className="absolute text-center" style={{ fontSize: size * 0.18 }}>
-          <span className="font-semibold text-primary">{Math.round(clampedValue)}%</span>
+        <span
+          className="absolute inset-0 flex items-center justify-center font-mono font-semibold text-primary tabular-nums"
+          style={{ fontSize: Math.max(10, Math.round(size * 0.22)) }}
+        >
+          {rounded}%
         </span>
       )}
     </div>

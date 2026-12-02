@@ -1,16 +1,16 @@
 // Vitest setup file to mock books module and MDX imports for tests
 import { vi } from 'vitest';
 
-// Mock MDX modules first (needed because catalog.ts imports them)
-vi.mock('@/content/books/book-1/sections/preface.mdx', () => ({
+// Mock MDX modules first (needed if catalog.ts is imported directly)
+vi.mock('@/content/books/building-microservices/sections/chapter-01.mdx', () => ({
   default: () => null,
 }));
 
-vi.mock('@/content/books/book-1/sections/chapter-03.mdx', () => ({
+vi.mock('@/content/books/building-microservices/sections/chapter-02.mdx', () => ({
   default: () => null,
 }));
 
-vi.mock('@/content/books/book-1/sections/glossary.mdx', () => ({
+vi.mock('@/content/books/building-microservices/sections/chapter-03.mdx', () => ({
   default: () => null,
 }));
 
@@ -19,14 +19,14 @@ vi.mock('../lib/books', () => {
   const mockCatalog = {
     books: [
       {
-        id: 'book-1',
+        id: 'test-book',
         slug: 'اسم-کتاب',
         title: 'اسم کتاب',
         authors: ['نویسنده نمونه'],
         translator: 'مترجم نمونه',
         sourceEdition: 'چاپ اول، ۱۴۰۰',
         description: 'توضیحات کتاب نمونه',
-        cover: '/books/book-1/cover.webp',
+        cover: '/books/test-book/cover.webp',
         sections: [
           { id: 'sec-preface', slug: 'مقدمه', title: 'مقدمه', kind: 'preface', status: 'complete', mdx: null },
           { id: 'sec-chapter-03', slug: '۳', title: 'فصل سوم', kind: 'chapter', status: 'complete', mdx: null },

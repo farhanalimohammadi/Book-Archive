@@ -2,17 +2,14 @@ import Link from "next/link";
 
 export default function NotFound() {
   return (
-    <main className="flex-1 container py-8 md:py-12 flex items-center justify-center min-h-[60vh]">
-      <div className="not-found" role="alert">
-        <h1>۴۰۴</h1>
-        <p>صفحه مورد نظر یافت نشد.</p>
-        <p className="text-base mt-2 max-w-md mx-auto">
+    <main className="flex-1 container py-12 md:py-20 flex items-center justify-center min-h-[65vh]">
+      <div className="not-found card p-8 sm:p-12 max-w-lg w-full animate-scale-in" role="alert">
+        <p className="font-mono text-5xl sm:text-6xl font-bold text-accent mb-3">۴۰۴</p>
+        <h1 className="text-2xl sm:text-3xl font-bold text-primary mb-3">صفحه مورد نظر یافت نشد</h1>
+        <p className="text-base text-secondary mb-8 leading-relaxed">
           کتاب یا بخش درخواستی وجود ندارد. لطفاً آدرس را بررسی کنید یا به کتابخانه بازگردید.
         </p>
-        <Link
-          href="/"
-          className="inline-block mt-6 px-6 py-3 bg-accent text-inverse rounded-xl hover:bg-accent-hover transition-fast focus-ring no-underline font-medium shadow-sm"
-        >
+        <Link href="/" className="btn btn-primary btn-lg no-underline">
           بازگشت به کتابخانه
         </Link>
       </div>

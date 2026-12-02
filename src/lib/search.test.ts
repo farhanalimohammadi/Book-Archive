@@ -4,7 +4,7 @@ import type { SearchDocument } from "./search-index";
 
 const mockDocs: SearchDocument[] = [
   {
-    bookId: "book-1",
+    bookId: "book-a",
     bookSlug: "اسم-کتاب",
     bookTitle: "اسم کتاب",
     sectionId: "sec-chapter-03",
@@ -15,7 +15,7 @@ const mockDocs: SearchDocument[] = [
     text: "محتوای صفحه ۵۶ فصل سوم. این صفحه یک جدول و یک تصویر محلی با شرح دارد. نمونه نمودار",
   },
   {
-    bookId: "book-2",
+    bookId: "book-b",
     bookSlug: "کتاب-دوم",
     bookTitle: "کتاب دوم",
     sectionId: "sec-1",
@@ -44,7 +44,7 @@ describe("searchContent", () => {
   it("filters by bookSlug when provided", () => {
     const results = searchContent("فصل", { bookSlug: "کتاب-دوم" }, mockDocs);
     expect(results).toHaveLength(1);
-    expect(results[0].doc.bookId).toBe("book-2");
+    expect(results[0].doc.bookId).toBe("book-b");
   });
 
   it("returns empty array for empty or non-matching query", () => {

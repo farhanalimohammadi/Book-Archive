@@ -14,7 +14,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="fa" dir="rtl" className="h-full" data-theme="light" suppressHydrationWarning>
-      <body className="min-h-full flex flex-col font-sans antialiased">
+      <body className="min-h-full flex flex-col bg-env text-primary font-sans antialiased overflow-x-hidden">
         <ThemeProvider>
           <SaveStateProvider>
             <SettingsInitializer />

@@ -43,7 +43,7 @@ export function SectionProgressList({ sections, bookSlug }: SectionProgressListP
   }, [bookSlug, getBookProgress]);
 
   return (
-    <ul className="section-list divide-y divide-divider" role="list">
+    <ul className="section-list divide-y divide-divider/70" role="list">
       {sections.map((section) => (
         <SectionListItem
           key={section.id}

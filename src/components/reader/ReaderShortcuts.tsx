@@ -76,35 +76,35 @@ export function ReaderShortcuts() {
 
   return (
     <div
-      className="fixed inset-0 z-modal flex items-center justify-center p-4 bg-overlay animate-fade-in"
+      className="fixed inset-0 z-modal flex items-center justify-center p-4 bg-overlay backdrop-blur-xs animate-fade-in"
       onClick={() => setHelpOpen(false)}
       role="dialog"
       aria-modal="true"
       aria-label="میان‌برهای صفحه‌کلید"
     >
       <div
-        className="bg-surface border border-divider rounded-2xl shadow-xl w-full max-w-sm p-5"
+        className="bg-surface border border-divider rounded-2xl shadow-xl w-full max-w-sm p-5 animate-scale-in"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4 pb-3 border-b border-divider">
-          <h3 className="text-lg font-semibold text-primary">میان‌برهای صفحه‌کلید</h3>
+          <h3 className="text-lg font-bold text-primary">میان‌برهای صفحه‌کلید</h3>
           <button
             type="button"
             onClick={() => setHelpOpen(false)}
-            className="text-xs text-tertiary hover:text-primary px-2 py-1 rounded border border-divider"
+            className="text-xs font-mono text-tertiary hover:text-primary px-2 py-1 rounded-lg border border-divider hover:bg-surface-hover transition-fast"
           >
             Esc
           </button>
         </div>
-        <ul className="space-y-2.5">
+        <ul className="space-y-3">
           {SHORTCUTS.map((s) => (
-            <li key={s.label} className="flex items-center justify-between text-sm">
+            <li key={s.label} className="flex items-center justify-between gap-3 text-sm">
               <span className="text-secondary">{s.label}</span>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1.5 shrink-0">
                 {s.keys.map((k) => (
                   <kbd
                     key={k}
-                    className="px-2 py-0.5 text-xs font-mono bg-surface-hover border border-divider rounded text-primary"
+                    className="px-2 py-0.5 text-xs font-mono bg-surface-hover border border-divider rounded-md text-primary shadow-xs"
                   >
                     {k}
                   </kbd>

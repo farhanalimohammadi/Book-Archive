@@ -77,12 +77,12 @@ function SectionPageWrapper({
           pages={section.pages || []}
         />
 
-        {/* Main Content */}
+        {/* Main Reading Surface */}
         <main className="pt-toolbar pb-16 min-h-screen">
-          <div className="container">
+          <div className="reader-container pt-4 sm:pt-7">
             {/* Paper Surface */}
-            <article className="bg-surface rounded-2xl shadow-lg overflow-hidden prose max-w-none">
-              <div className="p-6 md:p-8 lg:p-10" id="page-content">
+            <article className="bg-surface border border-divider/80 rounded-2xl sm:rounded-3xl shadow-paper">
+              <div className="px-4 py-6 sm:px-8 sm:py-10 md:px-12 md:py-12" id="page-content">
                 {/* PageObserver tracks active page and saves reading position */}
                 <PageObserver
                   pages={section.pages || []}
@@ -95,19 +95,21 @@ function SectionPageWrapper({
                 />
                 <ReaderShortcuts />
 
-                <div className="space-y-8" id="section-content">
+                <div className="reader-prose space-y-6">
                   {/* Section Header */}
-                  <header className="mb-4">
-                    <Breadcrumb items={breadcrumbItems} className="mb-6" />
-                    <h1 className="text-3xl md:text-4xl font-bold">{section.title}</h1>
+                  <header className="pb-6 border-b border-divider/80">
+                    <Breadcrumb items={breadcrumbItems} className="mb-4" />
+                    <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold leading-snug text-primary">
+                      {section.title}
+                    </h1>
                   </header>
 
-                  {/* MDX Content - rendered directly by server component */}
+                  {/* MDX Content */}
                   <div id="section-content">
                     {SectionMDX ? (
                       <SectionMDX components={mdxComponents} />
                     ) : (
-                      <div className="section-page">
+                      <div className="py-12 text-center">
                         <p className="text-secondary">
                           محتوای این بخش در حال توسعه است.
                         </p>
@@ -116,16 +118,23 @@ function SectionPageWrapper({
                   </div>
 
                   {/* Footer navigation */}
-                  <nav className="mt-12 pt-6 border-t border-divider" aria-label="ناوبری بخش‌ها">
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <nav className="mt-12 pt-8 border-t border-divider" aria-label="ناوبری بخش‌ها">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-stretch">
                       <div>
                         {prevSection ? (
                           <Link
                             href={sectionUrl(book.slug, prevSection.slug)}
-                            className="flex flex-col p-3 rounded-xl border border-divider hover:border-accent/50 hover:bg-surface-hover transition-fast focus-ring no-underline"
+                            className="group h-full flex flex-col justify-center p-3.5 rounded-xl bg-surface-hover/50 border border-divider hover:border-accent/50 hover:bg-surface-hover transition-fast focus-ring no-underline"
                           >
-                            <span className="text-xs text-tertiary mb-1">→ بخش قبلی</span>
-                            <span className="font-medium text-primary truncate">{prevSection.title}</span>
+                            <span className="inline-flex items-center gap-1 text-xs text-tertiary mb-1">
+                              <svg className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                              </svg>
+                              <span>بخش قبلی</span>
+                            </span>
+                            <span className="font-semibold text-sm text-primary group-hover:text-accent transition-fast truncate">
+                              {prevSection.title}
+                            </span>
                           </Link>
                         ) : (
                           <div className="hidden sm:block" />
@@ -135,7 +144,7 @@ function SectionPageWrapper({
                       <div className="flex items-center justify-center">
                         <Link
                           href={bookUrl(book.slug)}
-                          className="text-sm font-medium text-accent hover:bg-accent-light px-4 py-2 rounded-lg transition-fast focus-ring no-underline"
+                          className="btn btn-secondary btn-sm sm:btn w-full sm:w-auto no-underline"
                         >
                           فهرست کتاب
                         </Link>
@@ -145,10 +154,17 @@ function SectionPageWrapper({
                         {nextSection ? (
                           <Link
                             href={sectionUrl(book.slug, nextSection.slug)}
-                            className="flex flex-col items-end p-3 rounded-xl border border-divider hover:border-accent/50 hover:bg-surface-hover transition-fast focus-ring no-underline text-left"
+                            className="group h-full flex flex-col justify-center items-end p-3.5 rounded-xl bg-surface-hover/50 border border-divider hover:border-accent/50 hover:bg-surface-hover transition-fast focus-ring no-underline text-left"
                           >
-                            <span className="text-xs text-tertiary mb-1">بخش بعدی ←</span>
-                            <span className="font-medium text-primary truncate w-full text-left">{nextSection.title}</span>
+                            <span className="inline-flex items-center gap-1 text-xs text-tertiary mb-1">
+                              <span>بخش بعدی</span>
+                              <svg className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                              </svg>
+                            </span>
+                            <span className="font-semibold text-sm text-primary group-hover:text-accent transition-fast truncate w-full text-left">
+                              {nextSection.title}
+                            </span>
                           </Link>
                         ) : (
                           <div className="hidden sm:block" />
@@ -162,9 +178,8 @@ function SectionPageWrapper({
           </div>
         </main>
 
-        {/* Study Drawer - Client Component */}
+        {/* Study Drawer - Client Component (auto-adapts to desktop side panel / mobile bottom sheet) */}
         <StudyDrawer
-          position="right"
           section={{ slug: section.slug, bookSlug: book.slug }}
           bookSections={book.sections.map((s) => ({ slug: s.slug, title: s.title }))}
         />
