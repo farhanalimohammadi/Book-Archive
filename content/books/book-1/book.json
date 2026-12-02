@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "book-1",
+  "slug": "اسم-کتاب",
+  "title": "اسم کتاب",
+  "authors": ["نویسنده نمونه"],
+  "translator": "مترجم نمونه",
+  "sourceEdition": "چاپ اول، ۱۴۰۰",
+  "description": "توضیحات کتاب نمونه",
+  "cover": "/books/book-1/cover.webp",
+  "sections": [
+    {
+      "id": "sec-preface",
+      "slug": "مقدمه",
+      "title": "مقدمه",
+      "kind": "preface",
+      "status": "complete"
+    },
+    {
+      "id": "sec-chapter-03",
+      "slug": "۳",
+      "title": "فصل سوم",
+      "kind": "chapter",
+      "status": "complete"
+    },
+    {
+      "id": "sec-glossary",
+      "slug": "دیکشنری",
+      "title": "دیکشنری",
+      "kind": "glossary",
+      "status": "complete"
+    }
+  ]
+}

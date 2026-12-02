@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "building-microservices",
+  "slug": "ساخت-میکروسرویس‌ها",
+  "title": "ساخت میکروسرویس‌ها: طراحی سامانه‌های ریزدانه",
+  "authors": ["سم نیومن"],
+  "sourceEdition": "ویرایش دوم، ۲۰۲۱ (O'Reilly)",
+  "description": "راهنمای جامع طراحی، مدل‌سازی، استقرار و نگهداری معماری‌های میکروسرویس و سامانه‌های توزیع‌شدهٔ ریزدانه.",
+  "cover": "/books/building-microservices/cover.webp",
+  "sections": [
+    {
+      "id": "sec-chapter-01",
+      "slug": "۱",
+      "title": "فصل اول: میکروسرویس‌ها چیستند؟",
+      "kind": "chapter",
+      "status": "complete",
+      "file": "chapter-01.mdx"
+    },
+    {
+      "id": "sec-chapter-02",
+      "slug": "۲",
+      "title": "فصل دوم: چگونه میکروسرویس‌ها را مدل‌سازی کنیم؟",
+      "kind": "chapter",
+      "status": "complete",
+      "file": "chapter-02.mdx"
+    },
+    {
+      "id": "sec-chapter-03",
+      "slug": "۳",
+      "title": "فصل سوم: شکستن تک‌پارچه",
+      "kind": "chapter",
+      "status": "complete",
+      "file": "chapter-03.mdx"
+    }
+  ]
+}

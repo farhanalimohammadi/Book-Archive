@@ -1,0 +1,48 @@
+{
+  "name": "books-reader",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "npm run prepare && next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "content:check": "node dist/scripts/content-check.js",
+    "content:generate": "node dist/scripts/content-generate.js",
+    "content:new-page": "node dist/scripts/content-new-page.js",
+    "content:watch": "node dist/scripts/dev-watch.js",
+    "prepare": "node dist/scripts/prepare.js",
+    "compile:scripts": "tsc scripts/validate.ts scripts/content-check.ts scripts/content-generate.ts scripts/content-new-page.ts scripts/dev-watch.ts scripts/prepare.ts --target ES2022 --module NodeNext --moduleResolution NodeNext --esModuleInterop --strict --skipLibCheck --outDir dist/scripts"
+  },
+  "dependencies": {
+    "next": "16.4.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "remark-gfm": "^4.0.1"
+  },
+  "devDependencies": {
+    "@mdx-js/loader": "^3.1.1",
+    "@mdx-js/mdx": "^3.1.1",
+    "@mdx-js/rollup": "^3.1.1",
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "babel-plugin-react-compiler": "1.0.0",
+    "chokidar": "^6.0.0",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "estree-walker": "^2.0.2",
+    "fake-indexeddb": "^6.0.0",
+    "glob": "^14.0.6",
+    "gray-matter": "^4.0.3",
+    "next-mdx-remote": "^6.0.0",
+    "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
+    "typescript": "^5",
+    "vitest": "^3.2.7",
+    "zod": "^4.6.7"
+  }
+}
